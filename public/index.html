@@ -3,182 +3,75 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Demonstração SQL Injection</title>
+  <title>SQL Injection — Demo</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: 'Segoe UI', sans-serif; background: #0f1117; color: #e2e8f0; min-height: 100vh; padding: 2rem; }
 
-    h1 { text-align: center; font-size: 1.6rem; margin-bottom: 0.4rem; color: #fff; }
-    .subtitle { text-align: center; color: #94a3b8; margin-bottom: 2rem; font-size: 0.9rem; }
-
-    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; justify-content: center; }
-    .tab {
-      padding: 0.5rem 1.4rem; border-radius: 6px; cursor: pointer; font-weight: 600;
-      border: 2px solid transparent; transition: all 0.2s;
-    }
-    .tab.vulnerable { background: #3b0d0d; color: #f87171; border-color: #7f1d1d; }
-    .tab.vulnerable.active, .tab.vulnerable:hover { background: #7f1d1d; color: #fca5a5; }
-    .tab.safe { background: #0d2b1a; color: #4ade80; border-color: #14532d; }
-    .tab.safe.active, .tab.safe:hover { background: #14532d; color: #86efac; }
+    h1 { text-align: center; font-size: 1.5rem; margin-bottom: 0.3rem; color: #fff; }
+    .subtitle { text-align: center; color: #64748b; font-size: 0.85rem; margin-bottom: 2rem; font-family: monospace; }
 
     .card { background: #1e2130; border-radius: 10px; padding: 1.5rem; max-width: 720px; margin: 0 auto; }
 
-    .mode-badge {
-      display: inline-block; padding: 0.25rem 0.8rem; border-radius: 20px;
-      font-size: 0.78rem; font-weight: 700; margin-bottom: 1rem; letter-spacing: 0.05em;
-    }
-    .mode-badge.vuln { background: #7f1d1d; color: #fca5a5; }
-    .mode-badge.safe { background: #14532d; color: #86efac; }
-
-    .input-row { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
-    input[type="text"] {
-      flex: 1; padding: 0.55rem 0.9rem; background: #0f1117; border: 1px solid #334155;
-      border-radius: 6px; color: #e2e8f0; font-size: 0.95rem; outline: none;
-    }
-    input[type="text"]:focus { border-color: #6366f1; }
-    button {
-      padding: 0.55rem 1.2rem; background: #6366f1; color: #fff; border: none;
-      border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
-    }
-    button:hover { background: #4f46e5; }
-
-    .examples { margin-bottom: 1.2rem; }
-    .examples p { font-size: 0.8rem; color: #64748b; margin-bottom: 0.4rem; }
-    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-    .chip {
-      background: #1e293b; border: 1px solid #334155; color: #94a3b8;
-      padding: 0.2rem 0.65rem; border-radius: 20px; font-size: 0.78rem;
-      cursor: pointer; font-family: monospace;
-    }
-    .chip:hover { border-color: #6366f1; color: #a5b4fc; }
-
-    .query-box { background: #0f1117; border-radius: 6px; padding: 0.8rem 1rem; margin-bottom: 1rem; border-left: 3px solid #6366f1; }
-    .query-box label { font-size: 0.75rem; color: #64748b; display: block; margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.05em; }
-    .query-box code { font-size: 0.88rem; color: #a5b4fc; word-break: break-all; }
+    .query-box { background: #0f1117; border-radius: 6px; padding: 0.8rem 1rem; margin-bottom: 1.2rem; border-left: 3px solid #f87171; }
+    .query-box label { font-size: 0.72rem; color: #64748b; display: block; margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    .query-box code { font-size: 0.88rem; color: #fca5a5; word-break: break-all; }
 
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    thead th { text-align: left; padding: 0.5rem 0.8rem; color: #64748b; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #334155; }
+    thead th { text-align: left; padding: 0.5rem 0.8rem; color: #64748b; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #334155; }
     tbody tr { border-bottom: 1px solid #1e293b; }
     tbody tr:hover { background: #0f1117; }
     tbody td { padding: 0.55rem 0.8rem; }
 
-    .empty { color: #475569; text-align: center; padding: 1.2rem; font-size: 0.88rem; }
+    .empty { color: #475569; text-align: center; padding: 1.5rem; font-size: 0.88rem; }
     .error-msg { color: #f87171; background: #3b0d0d; border-radius: 6px; padding: 0.7rem 1rem; font-size: 0.88rem; font-family: monospace; }
-
-    .warning {
-      background: #431407; border: 1px solid #7c2d12; border-radius: 8px;
-      padding: 0.8rem 1rem; margin-bottom: 1.2rem; font-size: 0.83rem; color: #fdba74; line-height: 1.5;
-    }
-    .safe-info {
-      background: #052e16; border: 1px solid #166534; border-radius: 8px;
-      padding: 0.8rem 1rem; margin-bottom: 1.2rem; font-size: 0.83rem; color: #86efac; line-height: 1.5;
-    }
+    .no-id { color: #64748b; text-align: center; padding: 2rem; font-size: 0.9rem; }
   </style>
 </head>
 <body>
-  <h1>Demonstração SQL Injection</h1>
-  <p class="subtitle">Busca de usuários por ID — comparação entre endpoint vulnerável e protegido</p>
-
-  <div class="tabs">
-    <div class="tab vulnerable active" onclick="setMode('vuln')">Vulnerável</div>
-    <div class="tab safe" onclick="setMode('safe')">Protegido</div>
-  </div>
-
+  <h1>Demonstração — SQL Injection</h1>
+  <br /> 
   <div class="card">
-    <span id="badge" class="mode-badge vuln">MODO VULNERÁVEL</span>
-
-    <div id="warning" class="warning">
-      <strong>Atenção:</strong> Este endpoint concatena o input diretamente na query SQL.
-      Tente os payloads abaixo e veja como é possível extrair todos os dados ou causar erros.
-    </div>
-    <div id="safe-info" class="safe-info" style="display:none">
-      <strong>Contra-medida:</strong> Este endpoint usa <strong>query parametrizada</strong> (<code>?</code>).
-      O valor do usuário nunca é interpretado como SQL — os mesmos payloads não funcionam.
-    </div>
-
-    <div class="input-row">
-      <input type="text" id="inputId" placeholder="Digite um ID (ex: 1)" />
-      <button onclick="buscar()">Buscar</button>
-    </div>
-
-    <div class="examples">
-      <p>Exemplos de payload para testar:</p>
-      <div class="chips" id="chips"></div>
-    </div>
-
     <div class="query-box">
-      <label>Query executada</label>
+      <label>Query executada no banco</label>
       <code id="queryText">—</code>
     </div>
-
     <div id="resultado"></div>
   </div>
 
   <script>
-    let modoAtual = 'vuln';
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('id');
 
-    const payloadsVuln = [
-      "1",
-      "' OR '1'='1",
-      "' OR '1'='1' --",
-      "' UNION SELECT id,username,email FROM users --",
-      "999"
-    ];
-    const payloadsSafe = ["1", "2", "3", "' OR '1'='1", "' UNION SELECT ...", "999"];
+    if (id === null) {
+      document.getElementById('resultado').innerHTML =
+        `<div class="no-id">Passe um ID pela URL: <code>?id=1</code></div>`;
+    } else {
+      fetch(`/user?id=${encodeURIComponent(id)}`)
+        .then(r => r.json())
+        .then(data => {
+          document.getElementById('queryText').textContent = data.query || '—';
 
-    function setMode(mode) {
-      modoAtual = mode;
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      document.querySelector(`.tab.${mode === 'vuln' ? 'vulnerable' : 'safe'}`).classList.add('active');
-      document.getElementById('badge').textContent = mode === 'vuln' ? 'MODO VULNERÁVEL' : 'MODO PROTEGIDO';
-      document.getElementById('badge').className = `mode-badge ${mode === 'vuln' ? 'vuln' : 'safe'}`;
-      document.getElementById('warning').style.display = mode === 'vuln' ? '' : 'none';
-      document.getElementById('safe-info').style.display = mode === 'safe' ? '' : 'none';
-      document.getElementById('queryText').textContent = '—';
-      document.getElementById('resultado').innerHTML = '';
-      renderChips();
+          const el = document.getElementById('resultado');
+          if (data.error) {
+            el.innerHTML = `<div class="error-msg">Erro: ${data.error}</div>`;
+            return;
+          }
+          if (!data.rows || data.rows.length === 0) {
+            el.innerHTML = `<div class="empty">Nenhum resultado encontrado.</div>`;
+            return;
+          }
+          el.innerHTML = `
+            <table>
+              <thead><tr><th>ID</th><th>Username</th><th>Email</th></tr></thead>
+              <tbody>
+                ${data.rows.map(r =>
+                  `<tr><td>${r.id}</td><td>${r.username}</td><td>${r.email}</td></tr>`
+                ).join('')}
+              </tbody>
+            </table>`;
+        });
     }
-
-    function renderChips() {
-      const chips = document.getElementById('chips');
-      const list = modoAtual === 'vuln' ? payloadsVuln : payloadsSafe;
-      chips.innerHTML = list.map(p =>
-        `<span class="chip" onclick="usePayload(this.dataset.val)" data-val="${p}">${p}</span>`
-      ).join('');
-    }
-
-    function usePayload(val) {
-      document.getElementById('inputId').value = val;
-      buscar();
-    }
-
-    async function buscar() {
-      const id = document.getElementById('inputId').value;
-      const endpoint = modoAtual === 'vuln' ? '/user' : '/user/safe';
-      const res = await fetch(`${endpoint}?id=${encodeURIComponent(id)}`);
-      const data = await res.json();
-
-      document.getElementById('queryText').textContent = data.query || '—';
-
-      const el = document.getElementById('resultado');
-      if (data.error) {
-        el.innerHTML = `<div class="error-msg">Erro: ${data.error}</div>`;
-        return;
-      }
-      if (!data.rows || data.rows.length === 0) {
-        el.innerHTML = `<div class="empty">Nenhum resultado encontrado.</div>`;
-        return;
-      }
-      el.innerHTML = `
-        <table>
-          <thead><tr><th>ID</th><th>Username</th><th>Email</th></tr></thead>
-          <tbody>
-            ${data.rows.map(r => `<tr><td>${r.id}</td><td>${r.username}</td><td>${r.email}</td></tr>`).join('')}
-          </tbody>
-        </table>`;
-    }
-
-    renderChips();
   </script>
 </body>
 </html>
